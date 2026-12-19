@@ -59,6 +59,29 @@ Match existing files in the current repository when they already follow this gui
 	- Layer resilience around it afterward.
 	- Avoid messy premature error-proofing.
 
+## Performance
+
+- Prefer .NET / C# types and direct methods over slower cmdlets
+  and heavy pipeline usage when clear and feasible.
+	- Use `[System.Collections.Generic.List[T]]` over arrays.
+	- Use `HashSet`, `Queue`, `Stack`, and similar types where appropriate.
+	- Pipelines and `Where-Object` are still fine.
+	- Prefer a clear `foreach` loop with an `if` check
+	  when it is easy to read and faster.
+- Calibrate optimization to expected data volume
+  rather than sacrificing readability prematurely.
+	- For small workloads (roughly up to ~100 items), idiomatic cmdlets
+	  like `Group-Object`, `Compare-Object`, and arrays are fine.
+	- For thousands of records or more, lean into .NET collections,
+	  LINQ, and direct methods.
+- Hybrid C#/PowerShell modules are welcome
+  when they bring meaningful performance gains.
+	- `.cs` class files can handle heavy data formatting and processing
+	  (alongside `.sln`, `.csproj`, and xUnit tests).
+- Do a trim/cleanup pass once logic works.
+	- Remove unused variables, redundant steps,
+	  or multi-step logic that can be simplified.
+
 ## Naming and Function Layering
 
 - Public functions use approved `Verb-Noun` names.
