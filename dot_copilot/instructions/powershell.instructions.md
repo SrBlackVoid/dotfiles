@@ -9,103 +9,84 @@ Match existing files in the current repository when they already follow this gui
 
 ## Scope
 
-- Check the `Author` field in the module manifest (`.psd1`)
-  when working on an existing module.
-	- If the module is authored by someone else, defer to that
-	  project's established conventions whenever they conflict
-	  with these personal preferences.
+- Check the `Author` field in the module manifest (`.psd1`) when working on an existing module.
+  If the module is authored by someone else, defer to that project's established conventions
+  whenever they conflict with these personal preferences.
 	- That includes conventions such as no-hyphen private helper names.
 
 ## Runtime Target
 
-- Primarily develop on PowerShell 7.
+- Primarily develop for PowerShell 7.
 	- Err on the side of Windows PowerShell 5.1 compatibility as much as possible.
 	- Follow a project's manifest or template when it specifies otherwise.
 
 ## Formatting and Syntax
 
 - Indent with tabs throughout function bodies, scripts, and tests.
-- Treat 80 columns as a soft warning limit.
+- Treat 80-100 columns as a soft warning limit.
 	- Break long pipelines after `|` onto an indented next line.
-	- Defined string literals may exceed 80 columns unless excessive.
+	- Defined string literals may exceed 80-100 columns unless excessive.
 - Use K&R / OTBS braces.
 	- Opening brace on the same line (`Function X {`, `if (...) {`, `} else {`).
 - Write `Function`, `Begin`, `Process`, and `End` in PascalCase.
 - Use full PascalCase cmdlet names in raw source code to satisfy PSScriptAnalyzer.
 	- Defining `[Alias()]` on functions and parameters
 	  for interactive ease of use is fine.
-- Prefer double quotes.
-	- Use single quotes for simple literal tokens or tags.
-- Use PascalCase for parameters and hashtable keys.
-	- Use camelCase for local variables.
+- Prefer double quotes. Use single quotes for simple literal tokens or tags.
+- Use PascalCase for parameters and hashtable keys. Use camelCase for local variables.
 - Splat with camelCase `*Params` hashtables (`@queryParams`).
-	- Use splatting to avoid exceeding ~80 columns (typically 3+ parameters).
-	- Also splat when reusing common parameter-value pairs across multiple calls
-	  in a function.
+	- Use splatting to avoid exceeding ~80-90 columns (typically 3+ parameters).
+	- Also splat when reusing common parameter-value pairs across multiple calls in a function.
 	- Adjust the hashtable or override parameters inline for exception cases.
 - Prefer self-explanatory code and `Write-Verbose` step markers over inline comments.
 	- Reserve comments for exceptions or genuinely weird or non-obvious cases.
 	- Use `#region` / `#endregion` to mark cohesive process stages.
 	- Regions also serve as editor folds.
 - Use blank lines to group related statements into logical paragraphs.
-	- This gives lightweight visual structure without overusing
-	  `#region` or `Begin` / `Process` / `End`.
+	- This gives lightweight visual structure without overusing `#region` or `Begin` / `Process` / `End`.
 	- Separate input-derived initialization from standalone state
 	  or return-value declarations so key variables stand out.
-	- Separate setup lines from the processing blocks
-	  (`while`, `foreach`, `if`, etc.) that consume them.
+	- Separate setup lines from the processing blocks (`while`, `foreach`, `if`, etc.) that consume them.
 
 ## Conciseness
 
-- Favor consolidation over unnecessary repetition
-  or fragmented process breakdowns.
+- Favor consolidation over unnecessary repetition or fragmented process breakdowns.
 	- Keep this pragmatic rather than strict DRY.
-	- Custom objects, PowerShell `class`, and `enum` definitions
-	  are encouraged when they make data modeling, processing,
-	  or validation easier to grasp.
-- Start with the happy path, including basic validation
-  and error checking.
+	- Custom objects, PowerShell `class`, and `enum` definitions are encouraged
+      when they make data modeling, processing, or validation easier to grasp.
+- Start with the happy path, including basic validation and error checking.
 	- Layer resilience around it afterward.
 	- Avoid messy premature error-proofing.
 
 ## Performance
 
 - Prefer .NET / C# types and direct methods over slower cmdlets
-  and heavy pipeline usage when clear and feasible.
+  and heavy pipeline usage when clear and feasible. Some examples:
 	- Use `[System.Collections.Generic.List[T]]` over arrays.
 	- Use `HashSet`, `Queue`, `Stack`, and similar types where appropriate.
 	- Pipelines and `Where-Object` are still fine.
-	- Prefer a clear `foreach` loop with an `if` check
-	  when it is easy to read and faster.
-- Calibrate optimization to expected data volume
-  rather than sacrificing readability prematurely.
+	- Prefer a clear `foreach` loop with an `if` check when it is easy to read and faster.
+- Calibrate optimization to expected data volume rather than sacrificing readability prematurely.
 	- For small workloads (roughly up to ~100 items), idiomatic cmdlets
 	  like `Group-Object`, `Compare-Object`, and arrays are fine.
-	- For thousands of records or more, lean into .NET collections,
-	  LINQ, and direct methods.
-- Hybrid C#/PowerShell modules are welcome
-  when they bring meaningful performance gains.
-	- `.cs` class files can handle heavy data formatting and processing
-	  (alongside `.sln`, `.csproj`, and xUnit tests).
+	- For thousands of records or more, lean into .NET collections, LINQ, and direct methods.
+- Hybrid C#/PowerShell modules are welcome when they bring meaningful performance gains.
+	- `.cs` class files can handle heavy data formatting and processing (alongside `.sln`, `.csproj`, and xUnit tests).
 - Do a trim/cleanup pass once logic works.
-	- Remove unused variables, redundant steps,
-	  or multi-step logic that can be simplified.
+	- Remove unused variables, redundant steps, or multi-step logic that can be simplified.
 
 ## Naming and Function Layering
 
 - Public functions use approved `Verb-Noun` names.
 	- Public function files are strictly one function per `.ps1` file.
-- Private helper functions use PascalCase with no hyphen
-  (for example `GetModuleData`, `NormalizeSchedule`).
+- Private helper functions use PascalCase with no hyphen (for example `GetModuleData`, `NormalizeSchedule`).
 	- They cannot clash with exported commands.
-	- If the `.psd1` `Author` is someone else, follow that
-	  module's existing private-helper naming instead.
+	- If the `.psd1` `Author` is someone else, follow that module's existing private-helper naming instead.
 - Follow the one-function-per-`.ps1` rule in about 95% of cases.
 	- Public function files are strictly one function.
 	- Private or script files may include a small helper function or class
 	  that is strictly unique to that file's main function.
-- Separate data retrieval, pure data processing or transformation,
-  and state-changing actions.
+- Separate data retrieval, pure data processing or transformation, and state-changing actions.
 	- Business logic can then be unit-tested cleanly without mocks.
 
 ## Function Anatomy
@@ -186,18 +167,14 @@ Function Get-ExampleItem {
 	- Perform this as an early check and `throw` if missing.
 	- Do not establish or auto-connect service sessions inside the function.
 	- Connecting is a separate responsibility.
-- Use `[securestring]` or `[pscredential]` where appropriate.
-	- Never hardcode secrets.
-	- Keep secrets, tokens, and sensitive values out of
-	  `Write-Verbose` and `Write-Debug` output.
+- Use `[securestring]` or `[pscredential]` where appropriate. Never hardcode secrets.
+	- Keep secrets, tokens, and sensitive values out of `Write-Verbose` and `Write-Debug` output.
 - Choose error handling per call site rather than forcing one pattern:
 	- `-ErrorAction Stop` to hard-trip a `try` / `catch`.
-	- `-ErrorAction SilentlyContinue` (or the default),
-	  followed by checking the result variable.
+	- `-ErrorAction SilentlyContinue` (or the default), followed by checking the result variable.
 	- Typed `catch` blocks (for example distinct HTTP status codes).
 	- `-ErrorVariable`.
-	- `try` / `catch` with `Write-Warning` and `continue`
-	  for recoverable item-level failures.
+	- `try` / `catch` with `Write-Warning` and `continue` for recoverable item-level failures.
 - Prefer `Write-Verbose` for brief step declarations and debugging guideposts.
 	- `"Starting $($MyInvocation.MyCommand)"` /
 	  `"Ending $($MyInvocation.MyCommand)"` lifecycle lines
@@ -205,10 +182,8 @@ Function Get-ExampleItem {
 	- They are not required inside `Begin` / `End`.
 	- They are fine to skip in small helpers.
 	- A local `WV` verbose helper remains optional.
-- Use `Write-Debug` to inspect parameters fed into state-changing cmdlets
-  (`New-*`, `Set-*`, `Remove-*`).
-	- Also use `Write-Debug` to troubleshoot tricky algorithms
-	  or potential trouble spots.
+- Use `Write-Debug` to inspect parameters fed into state-changing cmdlets (`New-*`, `Set-*`, `Remove-*`).
+	- Also use `Write-Debug` to troubleshoot tricky algorithms or potential trouble spots.
 
 ## Module Architecture and Builds
 
@@ -230,8 +205,7 @@ Function Get-ExampleItem {
 	- A planned gitignored `Release/` folder at the root for build compilations
 - The development `.psm1` dot-sources `*.ps1` across subfolders,
   skipping `*.Tests.ps1` and `Classes`.
-	- `CompileModule` merges `Private` then `Public` into one `.psm1`
-	  with `# source: <file>` markers.
+	- `CompileModule` merges `Private` then `Public` into one `.psm1` with `# source: <file>` markers.
 	- It sets `FunctionsToExport` in the `.psd1` from `Public/` filenames.
 
 ## Testing and Script Analysis
@@ -242,14 +216,12 @@ Function Get-ExampleItem {
 - Tag pre-build tests `"Test"` and compiled post-build tests `"Build"`.
 - Dot-source private files directly to unit-test them.
 - Organize tests across project levels under `Test/`.
-	- A project-level module test file runs `Invoke-ScriptAnalyzer`
-	  across all internal files.
+	- A project-level module test file runs `Invoke-ScriptAnalyzer` across all internal files.
 	- That project-level file can be invoked via `Invoke-Build Test`.
 	- Per-function test files can also be checked individually.
 	- Require zero findings.
 - Avoid mocks whenever possible.
-	- Keep data retrieval separate from data processing
-	  so functions are tested on direct inputs and outputs.
+	- Keep data retrieval separate from data processing so functions are tested on direct inputs and outputs.
 	- For state-changing operations, prefer designing functions to output
 	  the payload or intent fed into the state-changing command.
 	- Tests can then validate results cleanly without mocking side effects.
