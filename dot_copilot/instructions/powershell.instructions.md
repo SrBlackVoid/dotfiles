@@ -4,35 +4,80 @@ applyTo: "**/*.ps1,**/*.psm1,**/*.psd1"
 
 # PowerShell Style Guide
 
-Follow these conventions for PowerShell scripts, modules, and tests. Match existing files in the current repository when they already follow this guide.
+Follow these conventions for PowerShell scripts, modules, and tests.
+Match existing files in the current repository when they already follow this guide.
+
+## Runtime Target
+
+- Primarily develop on PowerShell 7.
+	- Err on the side of Windows PowerShell 5.1 compatibility as much as possible.
+	- Follow a project's manifest or template when it specifies otherwise.
 
 ## Formatting and Syntax
 
 - Indent with tabs throughout function bodies, scripts, and tests.
-- Use K&R / OTBS braces: opening brace on the same line (`Function X {`, `if (...) {`, `} else {`).
+- Treat 80 columns as a soft warning limit.
+	- Break long pipelines after `|` onto an indented next line.
+	- Defined string literals may exceed 80 columns unless excessive.
+- Use K&R / OTBS braces.
+	- Opening brace on the same line (`Function X {`, `if (...) {`, `} else {`).
 - Write `Function`, `Begin`, `Process`, and `End` in PascalCase.
-- Use full PascalCase cmdlet names. Do not use aliases such as `%`, `?`, or `select`.
-- Prefer double quotes. Use single quotes for simple literal tokens or tags.
-- Use PascalCase for parameters and hashtable keys. Use camelCase for local variables.
-- Splat command parameters with camelCase hashtables whose names end in `Params` (`$queryParams`, `$funcParams`) and invoke them as `@queryParams` / `@funcParams`.
-- Use inline `#` comments to explain intent. Use `<# ... #>` blocks to explain algorithms. Use `#region` / `#endregion` for long sections.
+- Use full PascalCase cmdlet names in raw source code to satisfy PSScriptAnalyzer.
+	- Defining `[Alias()]` on functions and parameters
+	  for interactive ease of use is fine.
+- Prefer double quotes.
+	- Use single quotes for simple literal tokens or tags.
+- Use PascalCase for parameters and hashtable keys.
+	- Use camelCase for local variables.
+- Splat with camelCase `*Params` hashtables (`@queryParams`).
+	- Use splatting to avoid exceeding ~80 columns (typically 3+ parameters).
+	- Also splat when reusing common parameter-value pairs across multiple calls
+	  in a function.
+	- Adjust the hashtable or override parameters inline for exception cases.
+- Prefer self-explanatory code and `Write-Verbose` step markers over inline comments.
+	- Reserve comments for exceptions or genuinely weird or non-obvious cases.
+	- Use `#region` / `#endregion` to mark cohesive process stages.
+	- Regions also serve as editor folds.
 
 ## Naming and Function Layering
 
-- Public functions use approved `Verb-Noun` names. They validate prerequisites, orchestrate workflows, and emit clean output.
-- Private helper functions use PascalCase with no hyphen (for example `GetModuleData`, `NormalizeSchedule`) so they cannot clash with exported commands. They own data retrieval and transformation.
-- Put one function in each `.ps1` file. The filename matches the function name.
+- Public functions use approved `Verb-Noun` names.
+	- Public function files are strictly one function per `.ps1` file.
+- Private helper functions use PascalCase with no hyphen
+  (for example `GetModuleData`, `NormalizeSchedule`).
+	- They cannot clash with exported commands.
+- Follow the one-function-per-`.ps1` rule in about 95% of cases.
+	- Public function files are strictly one function.
+	- Private or script files may include a small helper function or class
+	  that is strictly unique to that file's main function.
+- Separate data retrieval, pure data processing or transformation,
+  and state-changing actions.
+	- Business logic can then be unit-tested cleanly without mocks.
 
 ## Function Anatomy
 
 Write functions in this order:
 
 1. `Function Name {`
-2. Comment-based help (`<# ... #>`) inside the function body for public functions.
+2. Comment-based help (`<# ... #>`) inside the function body
+   for both public and private functions.
 3. `[CmdletBinding()]`, followed by `[OutputType(...)]` when the output type is known.
-4. `param ( ... )` with a blank line between parameters. Put each attribute on its own line. Use `[Parameter(Mandatory)]` without `=$true`. Give parameters explicit types. Use `[bool] $Option = $true` for boolean options.
-5. `Begin { }`, `Process { }`, and `End { }` blocks.
-6. Emit `[PSCustomObject]@{...}` with PascalCase properties. Use `Write-Output -InputObject $result -NoEnumerate` when returning a collection intact.
+4. `param ( ... )` with a blank line between parameters.
+	- Put each attribute on its own line.
+	- Use `[Parameter(Mandatory)]` without `=$true`.
+	- Add `[Alias()]` where helpful for interactive use.
+5. Strive for explicit parameter types when feasible.
+	- This is not a hard requirement when external SDK or API types get unwieldy,
+	  such as Microsoft Graph or Active Directory objects.
+6. Prefer `[switch]` over `[bool]` for boolean flags when feasible.
+	- There is no hard requirement to assign a default value on `[bool]`.
+7. `Begin` / `Process` / `End` blocks are optional.
+	- Use them when technically required (pipeline input, guaranteed cleanup).
+	- Also use them as an organizational aid on larger functions.
+	- Skip them, or use `#region` stages, on simple functions.
+8. Emit `[PSCustomObject]@{...}` with PascalCase properties.
+	- Use `Write-Output -InputObject $result -NoEnumerate`
+	  when preserving a collection type intact matters.
 
 Example:
 
@@ -46,53 +91,96 @@ Function Get-ExampleItem {
 	[OutputType([PSCustomObject])]
 	param (
 		[Parameter(Mandatory)]
-		[string] $Name,
+		[Alias("Name")]
+		[string] $ItemName,
 
-		[bool] $IncludeDetails = $true
+		[switch] $IncludeDetails
 	)
 
-	Begin {
-		Write-Verbose "Starting $($MyInvocation.MyCommand)"
-	}
+	Write-Verbose "Starting $($MyInvocation.MyCommand)"
 
-	Process {
-		$result = [PSCustomObject]@{
-			Name           = $Name
-			IncludeDetails = $IncludeDetails
-		}
-
-		Write-Output -InputObject $result
+	#region Retrieve
+	Write-Verbose "Retrieving example item data"
+	$queryParams = @{
+		Name        = $ItemName
+		ErrorAction = "Stop"
 	}
+	$itemData = Get-ExampleData @queryParams
+	#endregion Retrieve
 
-	End {
-		Write-Verbose "Ending $($MyInvocation.MyCommand)"
+	#region Transform
+	Write-Verbose "Building example item output"
+	$result = [PSCustomObject]@{
+		Name           = $itemData.Name
+		IncludeDetails = [bool] $IncludeDetails
 	}
+	#endregion Transform
+
+	Write-Output -InputObject $result
+	Write-Verbose "Ending $($MyInvocation.MyCommand)"
 }
 ```
 
 ## Error Handling and Logging
 
 - Use `throw` for prerequisite checks and invalid input.
-- Pass `-ErrorAction Stop` on external calls, or `ErrorAction = "Stop"` in splats.
-- Use `try` / `catch` with `Write-Warning` and `continue` for recoverable item-level failures.
-- Log lifecycle boundaries in `Begin` and `End` with `Write-Verbose "Starting $($MyInvocation.MyCommand)"` and `Write-Verbose "Ending $($MyInvocation.MyCommand)"`.
-- Use `Write-Debug` for queries and intermediate inspection.
-- A local `WV` verbose helper inside `Begin` is optional when verbose logging is heavy.
+- Choose error handling per call site rather than forcing one pattern:
+	- `-ErrorAction Stop` to hard-trip a `try` / `catch`.
+	- `-ErrorAction SilentlyContinue` (or the default),
+	  followed by checking the result variable.
+	- Typed `catch` blocks (for example distinct HTTP status codes).
+	- `-ErrorVariable`.
+	- `try` / `catch` with `Write-Warning` and `continue`
+	  for recoverable item-level failures.
+- Prefer `Write-Verbose` for brief step declarations and debugging guideposts.
+	- `"Starting $($MyInvocation.MyCommand)"` /
+	  `"Ending $($MyInvocation.MyCommand)"` lifecycle lines
+	  are good practice for main functions.
+	- They are not required inside `Begin` / `End`.
+	- They are fine to skip in small helpers.
+	- A local `WV` verbose helper remains optional.
+- Use `Write-Debug` to inspect parameters fed into state-changing cmdlets
+  (`New-*`, `Set-*`, `Remove-*`).
+	- Also use `Write-Debug` to troubleshoot tricky algorithms
+	  or potential trouble spots.
 
 ## Module Architecture and Builds
 
-- Module layout:
-  - `Default.Build.ps1`
-  - `Build/` (`Build.Tasks.ps1`, `Test.Tasks.ps1`, `Publish.Tasks.ps1`)
-  - `Test/`
-  - `<ModuleName>/` containing `.psd1`, `.psm1`, `Public/`, `Private/`, and optional `Classes/`
-- The development `.psm1` dot-sources `*.ps1` across subfolders, skipping `*.Tests.ps1` and `Classes`.
-- `InvokeBuild` compiles `Private` then `Public` into one `.psm1` with `# source: <file>` markers and sets `FunctionsToExport` in the `.psd1` from `Public/` filenames.
+- `InvokeBuild` is the build tool of choice.
+	- `Default.Build.ps1` orchestrates tasks in `Build/` across three adaptable stages.
+	- `Test` is for pre-checks.
+	- `Build` compiles module components and optional post-build artifact tests.
+	- `Publish` pushes to repositories and handles local install.
+- Project outlines generally follow project Plaster templates.
+- Root layout includes:
+	- `Default.Build.ps1`
+	- `Build/`
+	- `Test/`
+	- `<ModuleName>/` (`Public/`, `Private/`, optional `Classes/`, `.psd1`, `.psm1`)
+	- Gitignored `Logs/` and `Output/` folders
+	- A planned gitignored `Release/` folder at the root for build compilations
+- The development `.psm1` dot-sources `*.ps1` across subfolders,
+  skipping `*.Tests.ps1` and `Classes`.
+	- `CompileModule` merges `Private` then `Public` into one `.psm1`
+	  with `# source: <file>` markers.
+	- It sets `FunctionsToExport` in the `.psd1` from `Public/` filenames.
 
 ## Testing and Script Analysis
 
 - Use Pester 5 (`BeforeDiscovery`, `BeforeAll`, `-ForEach`, `New-PesterConfiguration`).
-- Use `Describe` / `Context` / `It` with behavior-phrased names and `#Arrange` / `#Act` / `#Assert` sections.
+- Use `Describe` / `Context` / `It` with behavior-phrased names
+  and `#Arrange` / `#Act` / `#Assert` sections.
 - Tag pre-build tests `"Test"` and compiled post-build tests `"Build"`.
 - Dot-source private files directly to unit-test them.
-- Run `Invoke-ScriptAnalyzer` per source file inside Pester and require zero findings.
+- Organize tests across project levels under `Test/`.
+	- A project-level module test file runs `Invoke-ScriptAnalyzer`
+	  across all internal files.
+	- That project-level file can be invoked via `Invoke-Build Test`.
+	- Per-function test files can also be checked individually.
+	- Require zero findings.
+- Avoid mocks whenever possible.
+	- Keep data retrieval separate from data processing
+	  so functions are tested on direct inputs and outputs.
+	- For state-changing operations, prefer designing functions to output
+	  the payload or intent fed into the state-changing command.
+	- Tests can then validate results cleanly without mocking side effects.
