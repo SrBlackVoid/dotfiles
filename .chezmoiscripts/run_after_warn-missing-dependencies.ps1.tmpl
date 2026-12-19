@@ -1,0 +1,128 @@
+# Warn only. Always exit 0 so missing optional tools never fail chezmoi apply.
+$dependenciesJson = @'
+{{ .dependencies | toJson }}
+'@
+
+Function ExpandDependencyPath {
+	<#
+	.SYNOPSIS
+		Expands %VAR% and $env:VAR placeholders in a dependency path.
+	#>
+	[CmdletBinding()]
+	[OutputType([string])]
+	param (
+		[Parameter(Mandatory)]
+		[string] $Path
+	)
+
+	$expandedPath = [Environment]::ExpandEnvironmentVariables($Path)
+
+	$expandedPath = [regex]::Replace(
+		$expandedPath,
+		'%([^%]+)%',
+		{
+			param ($Match)
+			$variableName = $Match.Groups[1].Value
+			$variableValue = [Environment]::GetEnvironmentVariable($variableName)
+			if ([string]::IsNullOrEmpty($variableValue)) {
+				return $Match.Value
+			}
+
+			return $variableValue
+		}
+	)
+
+	$expandedPath = [regex]::Replace(
+		$expandedPath,
+		'\$env:([A-Za-z_][A-Za-z0-9_]*)',
+		{
+			param ($Match)
+			$variableName = $Match.Groups[1].Value
+			$variableValue = [Environment]::GetEnvironmentVariable($variableName)
+			if ([string]::IsNullOrEmpty($variableValue)) {
+				return $Match.Value
+			}
+
+			return $variableValue
+		}
+	)
+
+	return $expandedPath
+}
+
+Function TestDependencyPresent {
+	<#
+	.SYNOPSIS
+		Returns whether a declared optional dependency is present.
+	#>
+	[CmdletBinding()]
+	[OutputType([bool])]
+	param (
+		[Parameter(Mandatory)]
+		[psobject] $Dependency
+	)
+
+	$lookup = $Dependency.name
+	if ($Dependency.lookup) {
+		$lookup = [string] $Dependency.lookup
+	}
+
+	switch ($Dependency.kind) {
+		"command" {
+			$commandParams = @{
+				Name        = $lookup
+				ErrorAction = "SilentlyContinue"
+			}
+			return [bool] (Get-Command @commandParams)
+		}
+		"module" {
+			$moduleParams = @{
+				ListAvailable = $true
+				Name          = $lookup
+				ErrorAction   = "SilentlyContinue"
+			}
+			return [bool] (Get-Module @moduleParams)
+		}
+		"path" {
+			$expandedPath = ExpandDependencyPath -Path $lookup
+			$testPathParams = @{
+				LiteralPath = $expandedPath
+				ErrorAction = "SilentlyContinue"
+			}
+			return [bool] (Test-Path @testPathParams)
+		}
+		default {
+			return $false
+		}
+	}
+}
+
+try {
+	$dependencies = @(
+		$dependenciesJson |
+			ConvertFrom-Json
+	)
+
+	$missingDependencies = [System.Collections.Generic.List[object]]::new()
+
+	foreach ($dependency in $dependencies) {
+		if (-not (TestDependencyPresent -Dependency $dependency)) {
+			$missingDependencies.Add($dependency)
+		}
+	}
+
+	if ($missingDependencies.Count -gt 0) {
+		$warningLines = [System.Collections.Generic.List[string]]::new()
+		$warningLines.Add("Missing optional dependencies. Related config was skipped:")
+
+		foreach ($dependency in $missingDependencies) {
+			$warningLines.Add(("  {0}: {1}" -f $dependency.name, $dependency.impact))
+		}
+
+		Write-Warning -Message ($warningLines -join [Environment]::NewLine)
+	}
+} catch {
+	Write-Warning -Message "Could not check optional dependencies: $($_.Exception.Message)"
+}
+
+exit 0

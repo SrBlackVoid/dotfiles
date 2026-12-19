@@ -1,0 +1,40 @@
+# Optional app, tool, and module dependencies checked after chezmoi apply.
+# Missing items produce a warning only; related config is still skipped as today.
+# Optional fields such as install hints can be added later without changing this shape.
+dependencies:
+  - name: oh-my-posh
+    kind: command
+    impact: >-
+      PoshLineConfig.json is skipped and Oh My Posh is not initialized
+      in the PowerShell profile.
+  - name: psmux
+    kind: command
+    impact: >-
+      .psmux.conf is skipped, and PSMuxConfig plus the mux helper are
+      omitted from the PowerShell profile.
+  - name: wt
+    kind: command
+    impact: Windows Terminal keybindings are not applied.
+  - name: zoxide
+    kind: command
+    impact: zoxide initialization is omitted from the PowerShell profile.
+  - name: exercism
+    kind: command
+    impact: The Exercism environment variable is omitted from the PowerShell profile.
+  - name: Terminal-Icons
+    kind: module
+    impact: Terminal-Icons is not imported in the PowerShell profile.
+  - name: PSFzf
+    kind: module
+    impact: >-
+      PSFzf, Ctrl+r history search, EDITOR redirection, and the grep alias
+      are omitted from the PowerShell profile.
+  - name: InvokeBuild
+    kind: module
+    impact: The BuildMe alias is omitted from the PowerShell profile.
+  - name: Obsidian
+    kind: path
+    lookup: '%APPDATA%\Obsidian\obsidian.json'
+    impact: >-
+      The Neovim Obsidian plugin is skipped and vault paths are omitted
+      from local.lua.
