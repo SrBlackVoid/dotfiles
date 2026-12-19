@@ -38,6 +38,26 @@ Match existing files in the current repository when they already follow this gui
 	- Reserve comments for exceptions or genuinely weird or non-obvious cases.
 	- Use `#region` / `#endregion` to mark cohesive process stages.
 	- Regions also serve as editor folds.
+- Use blank lines to group related statements into logical paragraphs.
+	- This gives lightweight visual structure without overusing
+	  `#region` or `Begin` / `Process` / `End`.
+	- Separate input-derived initialization from standalone state
+	  or return-value declarations so key variables stand out.
+	- Separate setup lines from the processing blocks
+	  (`while`, `foreach`, `if`, etc.) that consume them.
+
+## Conciseness
+
+- Favor consolidation over unnecessary repetition
+  or fragmented process breakdowns.
+	- Keep this pragmatic rather than strict DRY.
+	- Custom objects, PowerShell `class`, and `enum` definitions
+	  are encouraged when they make data modeling, processing,
+	  or validation easier to grasp.
+- Start with the happy path, including basic validation
+  and error checking.
+	- Layer resilience around it afterward.
+	- Avoid messy premature error-proofing.
 
 ## Naming and Function Layering
 
