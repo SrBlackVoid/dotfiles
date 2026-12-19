@@ -105,6 +105,9 @@ Write functions in this order:
 2. Comment-based help (`<# ... #>`) inside the function body
    for both public and private functions.
 3. `[CmdletBinding()]`, followed by `[OutputType(...)]` when the output type is known.
+	- Support `SupportsShouldProcess` on state-changing commands.
+	- This aligns with PSScriptAnalyzer so operations can be shadow-run
+	  and confirmed safely with `-WhatIf` / `-Confirm` before mutating state.
 4. `param ( ... )` with a blank line between parameters.
 	- Put each attribute on its own line.
 	- Use `[Parameter(Mandatory)]` without `=$true`.
@@ -167,6 +170,15 @@ Function Get-ExampleItem {
 ## Error Handling and Logging
 
 - Use `throw` for prerequisite checks and invalid input.
+- Functions that interact with external services should validate
+  that the required connection or context is already present.
+	- Perform this as an early check and `throw` if missing.
+	- Do not establish or auto-connect service sessions inside the function.
+	- Connecting is a separate responsibility.
+- Use `[securestring]` or `[pscredential]` where appropriate.
+	- Never hardcode secrets.
+	- Keep secrets, tokens, and sensitive values out of
+	  `Write-Verbose` and `Write-Debug` output.
 - Choose error handling per call site rather than forcing one pattern:
 	- `-ErrorAction Stop` to hard-trip a `try` / `catch`.
 	- `-ErrorAction SilentlyContinue` (or the default),
@@ -195,6 +207,9 @@ Function Get-ExampleItem {
 	- `Build` compiles module components and optional post-build artifact tests.
 	- `Publish` pushes to repositories and handles local install.
 - Project outlines generally follow project Plaster templates.
+- Declare dependencies via `#Requires -Modules`
+  and module manifest `RequiredModules`.
+	- Do not call `Import-Module` inside functions.
 - Root layout includes:
 	- `Default.Build.ps1`
 	- `Build/`
