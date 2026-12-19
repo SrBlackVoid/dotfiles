@@ -7,6 +7,15 @@ applyTo: "**/*.ps1,**/*.psm1,**/*.psd1"
 Follow these conventions for PowerShell scripts, modules, and tests.
 Match existing files in the current repository when they already follow this guide.
 
+## Scope
+
+- Check the `Author` field in the module manifest (`.psd1`)
+  when working on an existing module.
+	- If the module is authored by someone else, defer to that
+	  project's established conventions whenever they conflict
+	  with these personal preferences.
+	- That includes conventions such as no-hyphen private helper names.
+
 ## Runtime Target
 
 - Primarily develop on PowerShell 7.
@@ -89,6 +98,8 @@ Match existing files in the current repository when they already follow this gui
 - Private helper functions use PascalCase with no hyphen
   (for example `GetModuleData`, `NormalizeSchedule`).
 	- They cannot clash with exported commands.
+	- If the `.psd1` `Author` is someone else, follow that
+	  module's existing private-helper naming instead.
 - Follow the one-function-per-`.ps1` rule in about 95% of cases.
 	- Public function files are strictly one function.
 	- Private or script files may include a small helper function or class
