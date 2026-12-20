@@ -1,0 +1,46 @@
+# Warn only. Missing optional tools never fail chezmoi apply.
+$dependenciesJson = @'
+{{ .dependencies | toJson }}
+'@
+
+$dependencies = @(
+	$dependenciesJson |
+		ConvertFrom-Json
+)
+
+$warningLines = [System.Collections.Generic.List[string]]::new()
+
+foreach ($dependency in $dependencies) {
+	$lookup = $dependency.name
+	if ($dependency.lookup) {
+		$lookup = [string] $dependency.lookup
+	}
+
+	$isPresent = switch ($dependency.kind) {
+		"command" {
+			[bool] (Get-Command -Name $lookup -ErrorAction SilentlyContinue)
+		}
+		"module" {
+			[bool] (Get-Module -ListAvailable -Name $lookup -ErrorAction SilentlyContinue)
+		}
+		"path" {
+			$expandedPath = [Environment]::ExpandEnvironmentVariables($lookup)
+			Test-Path -LiteralPath $expandedPath -ErrorAction SilentlyContinue
+		}
+		default {
+			$false
+		}
+	}
+
+	if (-not $isPresent) {
+		if ($warningLines.Count -eq 0) {
+			$warningLines.Add("Missing optional dependencies. Related config was skipped:")
+		}
+
+		$warningLines.Add(("  {0}: {1}" -f $dependency.name, $dependency.impact))
+	}
+}
+
+if ($warningLines.Count -gt 0) {
+	Write-Warning -Message ($warningLines -join [Environment]::NewLine)
+}
