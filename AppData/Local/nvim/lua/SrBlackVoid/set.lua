@@ -19,6 +19,9 @@ vim.opt.splitbelow = true
 -- Show which line your cursor is on
 vim.opt.cursorline = true
 
+-- Faster CursorHold for LSP document highlights
+vim.opt.updatetime = 250
+
 -- Set cursor color (used in con)
 vim.api.nvim_set_hl(0, 'Cursor', { fg = '#ff00ff', bg = '#000000' })
 
