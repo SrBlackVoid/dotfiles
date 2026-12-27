@@ -12,6 +12,51 @@ local function make_capabilities()
 	return caps
 end
 
+local function document_references()
+	local current_file = vim.fs.normalize(vim.api.nvim_buf_get_name(0))
+	if vim.fn.has("win32") == 1 then
+		current_file = current_file:lower()
+	end
+
+	vim.lsp.buf.references(nil, {
+		on_list = function(res)
+			local items = {}
+			for _, item in ipairs(res.items or {}) do
+				local filename = item.filename
+				if filename then
+					filename = vim.fs.normalize(filename)
+					if vim.fn.has("win32") == 1 then
+						filename = filename:lower()
+					end
+					if filename == current_file then
+						table.insert(items, item)
+					end
+				end
+			end
+
+			if #items == 0 then
+				vim.notify("No references found in current file", vim.log.levels.INFO)
+				return
+			end
+
+			local pickers = require("telescope.pickers")
+			local finders = require("telescope.finders")
+			local conf = require("telescope.config").values
+			local make_entry = require("telescope.make_entry")
+
+			pickers.new({}, {
+				prompt_title = "Document References",
+				finder = finders.new_table({
+					results = items,
+					entry_maker = make_entry.gen_from_quickfix({ trim_text = true }),
+				}),
+				previewer = conf.qflist_previewer({}),
+				sorter = conf.generic_sorter({}),
+			}):find()
+		end,
+	})
+end
+
 local function setup_attach()
 	local highlight_augroup = vim.api.nvim_create_augroup("srblackvoid-lsp-highlight", { clear = false })
 
@@ -45,9 +90,8 @@ local function setup_attach()
 				require("telescope.builtin").lsp_document_symbols()
 			end, "Document Symbols")
 
-			map("gr", function()
-				require("telescope.builtin").lsp_references { trim_text = true }
-			end, "[G]oto [R]eferences")
+			map("gr", document_references, "[G]oto [R]eferences (Document)")
+			map("gR", function() require("telescope.builtin").lsp_references { trim_text = true } end, "[G]oto [R]eferences (Workspace)")
 
 			-- Jump to the implementation of the word under your cursor.
 			--  Useful when your language has ways of declaring types without an actual implementation.
