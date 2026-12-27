@@ -28,13 +28,9 @@ local function lsp_references(document_only)
 		on_list = function(res)
 			local items = res.items or {}
 			if document_only then
-				local filtered = {}
-				for _, item in ipairs(items) do
-					if item.filename and normalize_path(item.filename) == current_file then
-						table.insert(filtered, item)
-					end
-				end
-				items = filtered
+				items = vim.tbl_filter(function(item)
+					return item.filename and normalize_path(item.filename) == current_file
+				end, items)
 			end
 
 			if #items == 0 then
@@ -42,7 +38,7 @@ local function lsp_references(document_only)
 				return
 			end
 
-			if #items == 1 and items[1].lnum == current_line and normalize_path(items[1].filename) == current_file then
+			if #items == 1 and items[1].lnum == current_line and items[1].filename and normalize_path(items[1].filename) == current_file then
 				vim.notify(document_only and "No other references in current file" or "No other references found", vim.log.levels.INFO)
 				return
 			end
@@ -60,6 +56,8 @@ local function lsp_references(document_only)
 				}),
 				previewer = conf.qflist_previewer({}),
 				sorter = conf.generic_sorter({}),
+				push_cursor_on_edit = true,
+				push_tagstack_on_edit = true,
 			}):find()
 		end,
 	})
