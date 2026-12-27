@@ -98,8 +98,9 @@ Write functions in this order:
    for both public and private functions.
 3. `[CmdletBinding()]`, followed by `[OutputType(...)]` when the output type is known.
 	- Support `SupportsShouldProcess` on state-changing commands.
-	- This aligns with PSScriptAnalyzer so operations can be shadow-run
-	  and confirmed safely with `-WhatIf` / `-Confirm` before mutating state.
+		- This aligns with PSScriptAnalyzer so operations can be shadow-run and confirmed safely with `-WhatIf` / `-Confirm` before mutating state.
+		- Scope `$PSCmdlet.ShouldProcess()` blocks narrowly, like `try` / `catch`—wrap only what actually needs to be gated (typically the state-changing call, plus any dependent follow-up or `else` fallback).
+		- Keep general control flow, data processing, and `Write-*` output outside the block so `-WhatIf` shadow runs still execute normally and emit full output.
 4. `param ( ... )` with a blank line between parameters.
 	- Put each attribute on its own line.
 	- Use `[Parameter(Mandatory)]` without `=$true`.
