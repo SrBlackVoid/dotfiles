@@ -21,5 +21,8 @@ return {{
 		--Set transparent background
 		vim.api.nvim_set_hl(0, "Normal" , { bg = "none" })
 		vim.api.nvim_set_hl(0, "NormalFloat" , { bg = "none" })
+		vim.api.nvim_set_hl(0, "LspReferenceText", { bg = "#4a3b2c" })
+		vim.api.nvim_set_hl(0, "LspReferenceRead", { bg = "#4a3b2c" })
+		vim.api.nvim_set_hl(0, "LspReferenceWrite", { bg = "#4a3b2c" })
 	end,
 }}
