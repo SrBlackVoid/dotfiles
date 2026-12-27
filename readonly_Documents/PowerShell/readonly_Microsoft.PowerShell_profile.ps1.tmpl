@@ -3,7 +3,7 @@
 {{- $hasExercism := lookPath "exercism" -}}
 {{- $hasPSMux := lookPath "psmux" -}}
 
-{{- $moduleNames := list "Terminal-Icons" "PSFzf" "InvokeBuild" -}}
+{{- $moduleNames := list "Terminal-Icons" "PSFzf" "InvokeBuild" "ConsoleMonster" -}}
 {{- $moduleJson := $moduleNames | toJson -}}
 {{- $moduleQuery := printf "$names = '%s' | ConvertFrom-Json; [array]$installed = (Get-Module -ListAvailable -Name $names).Name | Select-Object -Unique; ConvertTo-Json -InputObject $installed -Compress" $moduleJson -}}
 {{- $installedModules := output "pwsh" "-NoProfile" "-Command" $moduleQuery | fromJson -}}
@@ -20,6 +20,11 @@ $PSStyle.Formatting.Verbose = $PSStyle.Foreground.BrightMagenta
 Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -MaxTriggerCount 1 -Action {
 	{{- if has "Terminal-Icons" $installedModules }}
 	Import-Module -Name Terminal-Icons
+	{{- end }}
+
+	{{- if has "ConsoleMonster" $installedModules }}
+	Import-Module -Name ConsoleMonster
+	Enable-ConsoleFormatting
 	{{- end }}
 
 	{{- if has "PSFzf" $installedModules }}
