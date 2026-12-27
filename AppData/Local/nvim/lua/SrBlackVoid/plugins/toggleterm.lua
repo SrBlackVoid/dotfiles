@@ -7,6 +7,9 @@ return {{
 		{ '<leader>tp', function()
 			require('SrBlackVoid.psmux').pick_target()
 		end, desc = '[T]arget [P]ane (psmux)' },
+		{ '<leader>tn', function()
+			require('SrBlackVoid.psmux').new_pane()
+		end, desc = '[T]erminal [N]ew pane (psmux)' },
 	},
 	opts = {
 		hide_numbers = true,

@@ -15,6 +15,10 @@ local function run(...)
 	return out, vim.v.shell_error
 end
 
+local function project_dir()
+	return vim.fs.root(0, ".git") or vim.fn.getcwd()
+end
+
 local function is_current_pane(id, active)
 	if vim.env.TMUX_PANE and vim.env.TMUX_PANE ~= "" then
 		return id == vim.env.TMUX_PANE
@@ -146,13 +150,18 @@ local function select_pane(panes, cb)
 	end)
 end
 
-local function create_pane()
+local function split_pane(detach)
 	local before = {}
 	for _, pane in ipairs(list_other_panes()) do
 		before[pane.id] = true
 	end
 
-	local out, err = run("split-window", "-v", "-d", "-P", "-F", "#{pane_id}")
+	local out, err
+	if detach then
+		out, err = run("split-window", "-v", "-d", "-c", project_dir(), "-P", "-F", "#{pane_id}")
+	else
+		out, err = run("split-window", "-v", "-c", project_dir(), "-P", "-F", "#{pane_id}")
+	end
 	local id = vim.trim(out or "")
 	if err == 0 and id:match("^%%%d+$") then
 		return id
@@ -177,7 +186,7 @@ local function resolve_target(cb)
 	end
 
 	if #panes == 0 then
-		local id = create_pane()
+		local id = split_pane(true)
 		if not id then
 			vim.notify("Failed to create psmux pane", vim.log.levels.ERROR)
 			return
@@ -255,6 +264,20 @@ function M.pick_target()
 	select_pane(panes, function(pane_id)
 		vim.notify("psmux target: " .. pane_id, vim.log.levels.INFO)
 	end)
+end
+
+function M.new_pane()
+	if not in_psmux() then
+		vim.notify("Not running inside psmux", vim.log.levels.WARN)
+		return
+	end
+
+	local id = split_pane(false)
+	if not id then
+		vim.notify("Failed to create psmux pane", vim.log.levels.ERROR)
+		return
+	end
+	target_pane = id
 end
 
 return M
