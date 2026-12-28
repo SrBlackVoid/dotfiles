@@ -1,15 +1,11 @@
 return {{
 	'akinsho/toggleterm.nvim',
+	cond = function()
+		local ok, psmux = pcall(require, 'SrBlackVoid.psmux')
+		return not (ok and psmux.is_active())
+	end,
 	keys = {
-		{ '<leader>r', mode = 'v', function()
-			require('SrBlackVoid.psmux').send_visual_lines()
-		end, desc = '[R]un selection' },
-		{ '<leader>tp', function()
-			require('SrBlackVoid.psmux').pick_target()
-		end, desc = '[T]arget [P]ane (psmux)' },
-		{ '<leader>tn', function()
-			require('SrBlackVoid.psmux').new_pane()
-		end, desc = '[T]erminal [N]ew pane (psmux)' },
+		{ '<leader>r', mode = 'v', '<cmd>ToggleTermSendVisualLines<CR>', desc = '[R]un selection' },
 	},
 	opts = {
 		hide_numbers = true,

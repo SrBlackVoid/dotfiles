@@ -11,6 +11,10 @@ local function in_psmux()
 	return vim.env.TMUX ~= nil and vim.env.TMUX ~= "" and vim.fn.executable("psmux") == 1
 end
 
+function M.is_active()
+	return in_psmux()
+end
+
 local function run(...)
 	local out = vim.fn.system({ "psmux", ... })
 	return out, vim.v.shell_error
@@ -236,11 +240,6 @@ local function leave_visual()
 end
 
 function M.send_visual_lines()
-	if not in_psmux() then
-		vim.cmd("ToggleTermSendVisualLines")
-		return
-	end
-
 	local start_line = math.min(vim.fn.line("v"), vim.fn.line("."))
 	local end_line = math.max(vim.fn.line("v"), vim.fn.line("."))
 	local lines = vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false)

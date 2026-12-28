@@ -24,3 +24,12 @@ vim.keymap.set('n', '<leader>h', vim.cmd.noh, { desc = 'Clear [H]ighlighting'})
 
 --Exit terminal mode with Esc
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>', { desc = 'Exit Terminal with Esc' } )
+
+do
+	local ok, psmux = pcall(require, "SrBlackVoid.psmux")
+	if ok and psmux.is_active() then
+		vim.keymap.set("v", "<leader>r", psmux.send_visual_lines, { desc = "[R]un selection" })
+		vim.keymap.set("n", "<leader>tp", psmux.pick_target, { desc = "[T]arget [P]ane (psmux)" })
+		vim.keymap.set("n", "<leader>tn", psmux.new_pane, { desc = "[T]erminal [N]ew pane (psmux)" })
+	end
+end
