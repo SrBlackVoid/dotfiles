@@ -26,6 +26,9 @@ Match existing files in the current repository when they already follow this gui
 - Treat 80-100 columns as a soft warning limit.
 	- Break long pipelines after `|` onto an indented next line.
 	- Defined string literals may exceed 80-100 columns unless excessive.
+- No line-continuation backticks: almost never wrap a command across lines with trailing backticks; they break silently on a stray trailing space and hurt readability.
+	- When an argument list gets long, splat it instead.
+	- Otherwise rely on natural continuation after `|`, operators, commas, and open brackets.
 - Use K&R / OTBS braces.
 	- Opening brace on the same line (`Function X {`, `if (...) {`, `} else {`).
 - Write `Function`, `Begin`, `Process`, and `End` in PascalCase.
