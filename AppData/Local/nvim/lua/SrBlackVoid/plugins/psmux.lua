@@ -151,7 +151,7 @@ local function split_pane(detach)
 		before[pane.id] = true
 	end
 
-	local args = { "split-window", "-v" }
+	local args = { "psmux", "split-window", "-v" }
 	if detach then
 		args[#args + 1] = "-d"
 	end
@@ -161,9 +161,9 @@ local function split_pane(detach)
 	end
 	vim.list_extend(args, { "-c", project_dir(), "-P", "-F", "#{pane_id}" })
 
-	local out, err = run(unpack(args))
+	local out = vim.fn.system(args)
 	local id = vim.trim(out or "")
-	if err == 0 and id:match("^%%%d+$") then
+	if vim.v.shell_error == 0 and id:match("^%%%d+$") then
 		return id
 	end
 
