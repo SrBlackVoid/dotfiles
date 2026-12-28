@@ -21,10 +21,6 @@ local function is_current_pane(id, active)
 	return active == "1"
 end
 
-local function tonumber_or_nil(value)
-	return tonumber(value)
-end
-
 -- Optional picker labels. Disable with config.show_layout_info = false.
 -- To remove: delete this block, the extra list-panes fields, and call format_pane_plain.
 local function pane_position(pane)
@@ -106,12 +102,12 @@ local function list_other_panes()
 				id = id,
 				index = index,
 				command = command or "",
-				left = tonumber_or_nil(fields[5]),
-				top = tonumber_or_nil(fields[6]),
-				width = tonumber_or_nil(fields[7]),
-				height = tonumber_or_nil(fields[8]),
-				window_width = tonumber_or_nil(fields[9]),
-				window_height = tonumber_or_nil(fields[10]),
+				left = tonumber(fields[5]),
+				top = tonumber(fields[6]),
+				width = tonumber(fields[7]),
+				height = tonumber(fields[8]),
+				window_width = tonumber(fields[9]),
+				window_height = tonumber(fields[10]),
 				path = fields[11],
 			}
 		end
