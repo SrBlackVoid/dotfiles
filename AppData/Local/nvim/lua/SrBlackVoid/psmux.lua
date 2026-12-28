@@ -2,6 +2,7 @@ local M = {}
 
 M.config = {
 	show_layout_info = true,
+	pane_size = 17,
 }
 
 local target_pane = nil
@@ -156,12 +157,17 @@ local function split_pane(detach)
 		before[pane.id] = true
 	end
 
-	local out, err
+	local args = { "split-window", "-v" }
 	if detach then
-		out, err = run("split-window", "-v", "-d", "-c", project_dir(), "-P", "-F", "#{pane_id}")
-	else
-		out, err = run("split-window", "-v", "-c", project_dir(), "-P", "-F", "#{pane_id}")
+		args[#args + 1] = "-d"
 	end
+	if M.config.pane_size ~= nil then
+		args[#args + 1] = "-l"
+		args[#args + 1] = tostring(M.config.pane_size)
+	end
+	vim.list_extend(args, { "-c", project_dir(), "-P", "-F", "#{pane_id}" })
+
+	local out, err = run(unpack(args))
 	local id = vim.trim(out or "")
 	if err == 0 and id:match("^%%%d+$") then
 		return id
