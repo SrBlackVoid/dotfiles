@@ -15,6 +15,7 @@ AppData/Local/nvim/lua/SrBlackVoid/plugins/obsidian.lua
 
 {{- if not (lookPath "psmux") }}
 .psmux.conf
+AppData/Local/nvim/lua/SrBlackVoid/plugins/psmux.lua
 {{- end }}
 
 {{- if not (lookPath "wt") }}
