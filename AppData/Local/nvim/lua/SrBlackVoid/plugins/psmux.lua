@@ -1,19 +1,9 @@
-local M = {}
-
-M.config = {
+local config = {
 	show_layout_info = true,
 	pane_size = 17,
 }
 
 local target_pane = nil
-
-local function in_psmux()
-	return vim.env.TMUX ~= nil and vim.env.TMUX ~= "" and vim.fn.executable("psmux") == 1
-end
-
-function M.is_active()
-	return in_psmux()
-end
 
 local function run(...)
 	local out = vim.fn.system({ "psmux", ... })
@@ -35,7 +25,7 @@ local function tonumber_or_nil(value)
 	return tonumber(value)
 end
 
--- Optional picker labels. Disable with M.config.show_layout_info = false.
+-- Optional picker labels. Disable with config.show_layout_info = false.
 -- To remove: delete this block, the extra list-panes fields, and call format_pane_plain.
 local function pane_position(pane)
 	local left, top = pane.left, pane.top
@@ -80,7 +70,7 @@ local function format_pane_plain(pane)
 end
 
 local function format_pane_item(pane)
-	if not M.config.show_layout_info then
+	if not config.show_layout_info then
 		return format_pane_plain(pane)
 	end
 
@@ -165,9 +155,9 @@ local function split_pane(detach)
 	if detach then
 		args[#args + 1] = "-d"
 	end
-	if M.config.pane_size ~= nil then
+	if config.pane_size ~= nil then
 		args[#args + 1] = "-l"
-		args[#args + 1] = tostring(M.config.pane_size)
+		args[#args + 1] = tostring(config.pane_size)
 	end
 	vim.list_extend(args, { "-c", project_dir(), "-P", "-F", "#{pane_id}" })
 
@@ -239,7 +229,7 @@ local function leave_visual()
 	vim.api.nvim_feedkeys(esc, "x", false)
 end
 
-function M.send_visual_lines()
+local function send_visual_lines()
 	local start_line = math.min(vim.fn.line("v"), vim.fn.line("."))
 	local end_line = math.max(vim.fn.line("v"), vim.fn.line("."))
 	local lines = vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false)
@@ -254,12 +244,7 @@ function M.send_visual_lines()
 	end)
 end
 
-function M.pick_target()
-	if not in_psmux() then
-		vim.notify("Not running inside psmux", vim.log.levels.WARN)
-		return
-	end
-
+local function pick_target()
 	local panes = list_other_panes()
 	if #panes == 0 then
 		vim.notify("No other psmux panes", vim.log.levels.INFO)
@@ -271,12 +256,7 @@ function M.pick_target()
 	end)
 end
 
-function M.new_pane()
-	if not in_psmux() then
-		vim.notify("Not running inside psmux", vim.log.levels.WARN)
-		return
-	end
-
+local function new_pane()
 	local id = split_pane(false)
 	if not id then
 		vim.notify("Failed to create psmux pane", vim.log.levels.ERROR)
@@ -285,4 +265,13 @@ function M.new_pane()
 	target_pane = id
 end
 
-return M
+return {{
+	dir = vim.fn.stdpath("config"),
+	name = "psmux",
+	cond = vim.g.in_psmux,
+	keys = {
+		{ "<leader>r", mode = "v", send_visual_lines, desc = "[R]un selection" },
+		{ "<leader>tp", pick_target, desc = "[T]arget [P]ane (psmux)" },
+		{ "<leader>tn", new_pane, desc = "[T]erminal [N]ew pane (psmux)" },
+	},
+}}

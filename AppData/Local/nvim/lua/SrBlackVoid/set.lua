@@ -1,3 +1,5 @@
+vim.g.in_psmux = vim.env.TMUX ~= nil and vim.fn.executable("psmux") == 1
+
 -- Turn on line numbering
 vim.opt.number = true
 vim.opt.relativenumber = true

@@ -1,9 +1,6 @@
 return {{
 	'ryanmsnyder/toggleterm-manager.nvim',
-	cond = function()
-		local ok, psmux = pcall(require, 'SrBlackVoid.psmux')
-		return not (ok and psmux.is_active())
-	end,
+	cond = not vim.g.in_psmux,
 	dependencies = {
 		'akinsho/toggleterm.nvim',
 		'nvim-telescope/telescope.nvim',
