@@ -1,5 +1,6 @@
 return {{
 	'ryanmsnyder/toggleterm-manager.nvim',
+	cond = not vim.g.in_psmux,
 	dependencies = {
 		'akinsho/toggleterm.nvim',
 		'nvim-telescope/telescope.nvim',
