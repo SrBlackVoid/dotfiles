@@ -23,3 +23,6 @@ set -g @continuum-boot 'on'
 
 # Initialize PPM (keep at the very bottom)
 run '~/.psmux/plugins/ppm/ppm.ps1'
+
+# New windows start in the repos folder; splits keep the current pane path
+bind c new-window -c "{{ .rootDevPath | replace "\\" "/" }}"
