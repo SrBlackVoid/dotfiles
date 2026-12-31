@@ -79,7 +79,118 @@ function mux {
 		[string]$Session = "main"
 	)
 
-	psmux new -A -s $Session
+	if (-not $env:TMUX) {
+		Write-Verbose "Attaching or creating session $Session"
+		psmux new -A -s $Session
+		return
+	}
+
+	Write-Verbose "Looking for session $Session"
+	psmux has-session -t $Session 2>$null
+	if ($LASTEXITCODE -ne 0) {
+		Write-Verbose "Creating detached session $Session"
+		psmux new -d -s $Session
+	}
+
+	Write-Verbose "Switching to session $Session"
+	psmux switch-client -t $Session
+}
+
+$script:ProjWindows = @(
+	@{
+		Name    = "editor"
+		Command = "nvim"
+		Split   = @{
+			Size = 17
+		}
+	}
+	@{
+		Name    = "copilot"
+		Command = "copilot"
+	}
+	@{
+		Name    = "lazygit"
+		Command = "lazygit"
+	}
+)
+
+function proj {
+	<#
+	.SYNOPSIS
+		Open a psmux session for a project under HomeDev.
+	#>
+	[CmdletBinding()]
+	param(
+		[string]$Name
+	)
+
+	Write-Verbose "Listing projects under $env:HomeDev"
+	$repoNames = Get-ChildItem -Path $env:HomeDev -Directory |
+		Select-Object -ExpandProperty Name
+	$fzfArgs = @("--select-1", "--exit-0")
+	if ($Name) {
+		$fzfArgs = @("--query", $Name) + $fzfArgs
+	}
+
+	$picked = $repoNames | fzf @fzfArgs
+	if (-not $picked) {
+		return
+	}
+
+	$repoPath = Join-Path -Path $env:HomeDev -ChildPath $picked
+	$session = $picked -replace '[.:\s]', '-'
+
+	psmux has-session -t $session 2>$null
+	if ($LASTEXITCODE -ne 0) {
+		Write-Verbose "Creating session $session from project layout"
+		$windowIndex = 0
+		foreach ($window in $script:ProjWindows) {
+			$windowTarget = "${session}:$($window.Name)"
+			if ($windowIndex -eq 0) {
+				Write-Verbose "Creating session window $($window.Name)"
+				$newSessionArgs = @(
+					"new-session", "-d", "-s", $session,
+					"-n", $window.Name, "-c", $repoPath
+				)
+				psmux @newSessionArgs
+			} else {
+				Write-Verbose "Creating window $($window.Name)"
+				$newWindowArgs = @(
+					"new-window", "-d", "-t", $session,
+					"-n", $window.Name, "-c", $repoPath
+				)
+				psmux @newWindowArgs
+			}
+
+			if ($window.Command) {
+				Write-Verbose "Starting $($window.Command) in $windowTarget"
+				psmux send-keys -t $windowTarget $window.Command Enter
+			}
+
+			if ($window.Split) {
+				Write-Verbose "Splitting $windowTarget"
+				$splitArgs = @(
+					"split-window", "-v", "-d", "-l", $window.Split.Size,
+					"-t", $windowTarget, "-c", $repoPath
+				)
+				psmux @splitArgs
+			}
+
+			$windowIndex++
+		}
+
+		$firstWindow = "${session}:$($script:ProjWindows[0].Name)"
+		Write-Verbose "Selecting window $firstWindow"
+		psmux select-window -t $firstWindow
+	}
+
+	if ($env:TMUX) {
+		Write-Verbose "Switching to session $session"
+		psmux switch-client -t $session
+	} else {
+		Write-Verbose "Attaching to session $session"
+		psmux attach -t $session
+	}
 }
 {{- end }}
 #endregion HelperFunctions
